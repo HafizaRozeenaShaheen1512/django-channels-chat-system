@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SupportHub Chat System</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #ece5dd;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .chat-container {
+            width: 400px;
+            background: white;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            height: 500px;
+        }
+        .header {
+            background: #075e54;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-weight: bold;
+        }
+        #chat-box {
+            flex: 1;
+            padding: 10px;
+            overflow-y: auto;
+        }
+        .user { text-align: right; margin: 5px; }
+        .bot { text-align: left; margin: 5px; }
+        .msg { display: inline-block; padding: 8px; border-radius: 10px; }
+        .user .msg { background: #dcf8c6; }
+        .bot .msg { background: #f1f0f0; }
+        .input-box { display: flex; border-top: 1px solid #ccc; }
+        input { flex: 1; padding: 10px; border: none; }
+        button { padding: 10px; background: #075e54; color: white; border: none; }
+    </style>
+</head>
+<body>
+<div class="chat-container">
+    <div class="header">SupportHub Chat System</div>
+    <div id="chat-box"></div>
+    <div class="input-box">
+        <input type="text" id="messageInput" placeholder="Type message...">
+        <button onclick="sendMessage()">Send</button>
+    </div>
+</div>
+
+<script>
+const socket = new WebSocket("ws://192.168.18.122:8000/ws/chat/");
+
+// Unique ID for this user (temporary)
+const myId = Math.random().toString(36).substr(2, 9);
+
+socket.onmessage = function(e) {
+    const data = JSON.parse(e.data);
+    const chatBox = document.getElementById("chat-box");
+
+    // Agar message apna hai to ignore karo
+    if (data.sender === myId) return;
+
+    chatBox.innerHTML += `<div class="bot">
+        <span class="msg">${data.message}</span>
+    </div>`;
+
+    chatBox.scrollTop = chatBox.scrollHeight;
+};
+
+function sendMessage() {
+    let message = document.getElementById("messageInput").value;
+    if (!message) return;
+
+    const chatBox = document.getElementById("chat-box");
+
+    // Show own message
+    chatBox.innerHTML += `<div class="user">
+        <span class="msg">${message}</span>
+    </div>`;
+
+    socket.send(JSON.stringify({
+        message: message,
+        sender: myId
+    }));
+
+    document.getElementById("messageInput").value = "";
+}
+</script>
+</body>
+</html>
